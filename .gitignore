@@ -1,0 +1,14 @@
+# Device-specific / local-only files — never publish these.
+
+# Settings dumps and original MultiStar values captured from your phone before changes.
+# They contain personal/device-specific data and are only needed on your own PC for reverting.
+backup/
+
+# Optional local config with your device serial / wireless debugging address.
+coverhack.local.ps1
+.env
+
+# Runtime logs and scratch files.
+*.log
+*.pid
+*.tmp
