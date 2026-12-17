@@ -33,12 +33,13 @@ Everything here works with plain **ADB shell (uid 2000)** — no root, no Shizuk
 | **Native gesture navigation on cover screen** | `.\coverhack.ps1 nav-gesture` (or daemon `ctl.sh nav gesture`) enables the system gesture overlay: **swipe up = Home**, **edge swipe = Back**, **swipe up & hold = Recents** (daemon touch gesture). Switches navigation style globally (inner screen becomes gesture too); `nav-buttons` restores stock buttons. |
 | **No One UI taskbar dock** | Gesture mode makes One UI Home show its 168 px Taskbar dock (apps + nav buttons) at the bottom of the cover screen. `.\coverhack.ps1 taskbar-off` sets `global task_bar=0` and restarts the launcher (already applied; `taskbar-on` restores it). Gestures keep working without the dock. |
 | **Niagara Launcher as cover home** | `coverhackd` watches `logcat -b events` for the unlocked cover home gaining focus (`input_focus: Focus entering ... SubLauncherWindow`) and launches **Niagara** (`bitpit.launcher/.ui.HomeActivity`) on display 1 — so on unlock and after Home gestures you get Niagara, not Samsung's cover home. Default on; `.\coverhack.ps1 niagara off|on`. `.\coverhack.ps1 launcher` opens Niagara on demand. |
-| **Curated cover allow list (bypasses "Open phone to continue", keeps MultiStar working)** | `.\coverhack.ps1 allow-curated` (current default) allows **71 launchable apps + 107 important extras** = **178 packages** (`daemon/allow_extra.txt`: Dressroom/Color palette, Galaxy Themes, AOD, dynamic lock, wallpapers, sound pickers, Device care, Routines, permission controller, package installer, share sheet, Settings intelligence, SystemUI, GMS, …; `daemon/allow_exclude.txt` keeps out the default HOME role launcher `bitpit.launcher` — see the HOME-launch crash note below; Samsung One UI Launcher `com.sec.android.app.launcher` stays IN for the cover Recents panel). `system_server` consults this list in `isPackageEnabledForCoverLauncher`, so the `Launching from CoverLauncher is blocked, ask to open phone` gate and the “Open phone to continue.” popup are bypassed for everything in it (including Color palette / theme settings and the Home gesture, which launches `com.android.systemui/.subscreen.SubHomeActivity`). 177 entries stay below MultiStar's 288-icon RemoteViews bitmap limit (~10.3 MB of 16.6 MB), so **MultiStar stays enabled** and its cover widget works. For each allowed package `allow-*` also writes a rendering policy (`-1,1` native or `<density>,1` from `app-density`) into `Settings.Secure multistar_cover_widget_policy_list`; without it `system_server` renders newly launched allow-listed apps (including SystemUI's cover home/CoverBouncer, which breaks pattern unlock) in the “large cover screen” compat sandbox at 0.5833× (1282×1234 @480 dpi virtual canvas → looks tiny). MultiStar's plugin overwrites that policy list with 8 hardcoded entries on every SystemUI start, so `coverhackd` restores it and re-applies the home policy (see below). Add/remove on demand: `.\coverhack.ps1 allow-add <pkg>...`, `allow-remove <pkg>...`, `allow-list`. Full mode is still available via `.\coverhack.ps1 allow-all-apps` (all installed except the excluded launchers; disables + guards MultiStar; note it also writes the policy list). |
+| **Curated cover allow list (bypasses "Open phone to continue", keeps MultiStar working)** | `.\coverhack.ps1 allow-curated` (current default) allows **71 launchable apps + 108 important extras** = **179 packages** (`daemon/allow_extra.txt`: Dressroom/Color palette, Galaxy Themes, AOD, dynamic lock, wallpapers, sound pickers, Device care, Routines, permission controller, package installer, share sheet, Settings intelligence, SystemUI, GMS, …; `daemon/allow_exclude.txt` keeps out the default HOME role launcher `bitpit.launcher` — see the HOME-launch crash note below; Samsung One UI Launcher `com.sec.android.app.launcher` stays IN for the cover Recents panel). `system_server` consults this list in `isPackageEnabledForCoverLauncher`, so the `Launching from CoverLauncher is blocked, ask to open phone` gate and the “Open phone to continue.” popup are bypassed for everything in it (including Color palette / theme settings and the Home gesture, which launches `com.android.systemui/.subscreen.SubHomeActivity`). 178 entries stay below MultiStar's 288-icon RemoteViews bitmap limit (~10.3 MB of 16.6 MB), so **MultiStar stays enabled** and its cover widget works. For each allowed package `allow-*` also writes a rendering policy (`-1,1` native or `<density>,1` from `app-density`) into `Settings.Secure multistar_cover_widget_policy_list`; without it `system_server` renders newly launched allow-listed apps (including SystemUI's cover home/CoverBouncer, which breaks pattern unlock) in the “large cover screen” compat sandbox at 0.5833× (1282×1234 @480 dpi virtual canvas → looks tiny). MultiStar's plugin overwrites that policy list with 8 hardcoded entries on every SystemUI start, so `coverhackd` restores it and re-applies the home policy (see below). Add/remove on demand: `.\coverhack.ps1 allow-add <pkg>...`, `allow-remove <pkg>...`, `allow-list`. Full mode is still available via `.\coverhack.ps1 allow-all-apps` (all installed except the excluded launchers; disables + guards MultiStar; note it also writes the policy list). |
 | **Smaller UI / more content on cover apps (sharp)** | `.\coverhack.ps1 app-density 280` sets a **lower** per-app density (`<pkg>,280,1` in `multistar_cover_widget_policy_list`, stored in `daemon/app_density.txt`): since px = dp × dpi/160, lower dpi means each dp is fewer pixels → smaller elements and more content fits. Apps render **1:1 at the native 748×720 pixels**, so text/icons stay sharp (no 0.5833× bitmap downscale). SystemUI cover home/lock screen is always kept at native 340 dpi. `app-density default` restores 340 dpi. Note: higher than 340 dpi does the opposite (bigger UI). Currently applied: **280 dpi** (Settings title ~129×47 px vs ~155×56 px at 340; “Connected devices” row now fits on screen). Reopen already-running apps to apply. |
 | **Normal launcher on cover screen** | **Lawnchair** (`ch.deletescape.lawnchair`, installed, also usable via `launch ch.deletescape.lawnchair/.Launcher`) was the first third-party launcher tested on display 1; **Niagara** is now installed, holds the default HOME role, and is auto-shown as the cover home (above). Samsung's own One UI Home hides itself on display 1. |
 | **Physical keyboards (no Samsung Keyboard)** | `adb shell pm disable-user --user 0 com.samsung.android.honeyboard` or `.\coverhack.ps1 keyboard-off` — disables Samsung Keyboard so a Bluetooth/USB keyboard works cleanly; Gboard remains as on-screen fallback. Undo with `keyboard-on`. See [Physical keyboards & Samsung Keyboard](#physical-keyboards--samsung-keyboard). |
+| **Keyboard Guard app (auto-hide soft keyboards with physical keyboard)** | Companion app source in `keyboardguard/` (`com.opencode.imeguard`): a foreground service disables Gboard + Google voice typing while a Bluetooth/USB keyboard is connected, and restores them (Gboard default) when it disconnects. Needs a one-time `adb shell pm grant com.opencode.imeguard android.permission.WRITE_SECURE_SETTINGS`. Included in `daemon/allow_extra.txt` so it is allowed on the cover screen. See [Keyboard Guard companion app](#keyboard-guard-companion-app). |
 | **Home / Back buttons (stock mode)** | Native Samsung cover nav bar (bottom 66 px, 3-button mode): **Home** at x≈100–140, **Back** at x≈220–260 (y≈688 in 748×720 space). The cover bar intentionally has no Recents button — that's what the hack adds. |
-| **App launcher (stock)** | Good Lock **MultiStar** is enabled again with the curated 178-package list (well under its 288-icon widget limit), so its cover launcher widget works. Samsung's native “Apps allowed on cover screen” picker only accepts pre-approved initial-list packages (0 available on this phone), so it stays empty. Use Niagara (auto cover home), MultiStar's widget, or `.\coverhack.ps1 launch pkg/act`. |
+| **App launcher (stock)** | Good Lock **MultiStar** is enabled again with the curated 179-package list (well under its 288-icon widget limit), so its cover launcher widget works. Samsung's native “Apps allowed on cover screen” picker only accepts pre-approved initial-list packages (0 available on this phone), so it stays empty. Use Niagara (auto cover home), MultiStar's widget, or `.\coverhack.ps1 launch pkg/act`. |
 | **Launch any app on the cover screen from PC** | `.\coverhack.ps1 launch com.android.chrome/com.google.android.apps.chrome.Main` (uses `am start --display 1`). |
 
 Verified live on the device: swipe-up-and-hold touch gesture (daemon log showed raw touch →
@@ -328,16 +329,16 @@ What was applied:
   unstable). Shell cannot disable just the widget provider component
   (`SecurityException: Shell cannot change component state ... AppsLauncherWidgetProvider`), so:
   - **Curated mode (current, default):** `allow-curated` allows 71 launchable apps (all launchable
-    activities minus `bitpit.launcher` from `daemon/allow_exclude.txt`) plus 107 important
+    activities minus `bitpit.launcher` from `daemon/allow_exclude.txt`) plus 108 important
     non-launcher extras listed in `daemon/allow_extra.txt` (Dressroom/Color palette, Galaxy
     Themes, AOD, dynamic lock, live wallpaper picker/cropper, AI wallpapers, photo picker, sound and
     secsound pickers, ShareLive, Smart Capture, Device care (`lool`), Smart Suggestions, Modes and
     routines, Reminder, SmartThings, Task edge, Blue light filter, video call effects, multi-sound,
     telephony UI/SIM, Settings intelligence, SystemUI + accessibility, permission controller, package
     installer, share sheet (`intentresolver`), GMS, Samsung account sign-in, etc.).
-    Total **178 entries** → 178 × 57,600 = **10,252,800 bytes** (< 16,588,800), so MultiStar is
+    Total **179 entries** → 179 × 57,600 = **10,310,400 bytes** (< 16,588,800), so MultiStar is
     re-enabled (`pm enable --user 0 com.samsung.android.multistar`) and its cover widget renders the
-    178 icons without crashing (verified: no FATAL/RemoteViews error, MultiStar process stays up).
+    179 icons without crashing (verified: no FATAL/RemoteViews error, MultiStar process stays up).
     **Excluded default HOME launcher (important):** `daemon/allow_exclude.txt` keeps
     `bitpit.launcher` (Niagara, which holds the default HOME role) out of the allow list. If an
     implicit HOME intent resolves to a cover-launcher-enabled launcher,
@@ -429,7 +430,7 @@ What was applied:
     touches `/data/local/tmp/coverhack/full_allow_list`; `coverhackd`'s event watcher re-disables
     MultiStar whenever it sees `am_proc_start ... com.samsung.android.multistar` while that marker
     exists (needed because opening Good Lock / Galaxy Store can silently re-enable MultiStar). Run
-    `allow-curated` to go back to the 178-entry list and re-enable MultiStar. Full mode also writes
+    `allow-curated` to go back to the 179-entry list and re-enable MultiStar. Full mode also writes
     policy entries for every included package (including `com.android.systemui`).
 - **Live verification of the bypass:** on display 1, `am start --display 1 -a com.samsung.intent.action.COLOR_THEME_SETTINGS`
   now opens `ColorThemeSettingActivity` and its real UI is usable on the cover screen (UI dump:
@@ -444,7 +445,7 @@ What was applied:
 - Verified with binder helpers run as shell via `app_process` (`tools/ClCheck.java` compiled to
   `/data/local/tmp/coverhack/clcheck.dex`, and `tools/PkgScan.java` → `/data/local/tmp/coverhack/pkgscan.dex`
   which counted 317 of 538 packages having activities): `isPackageEnabledForCoverLauncher(...)` →
-  `true` for `dressroom`, `themestore`, `aodservice`, `whatsapp`, … (178 entries in curated mode;
+  `true` for `dressroom`, `themestore`, `aodservice`, `whatsapp`, … (179 entries in curated mode;
   `getCoverLauncherEnabledAppListByType(0,1)` returns the same count). The native
   type-0 list remains 0, so SystemUI's built-in “Apps” widget still has nothing; the allow check
   itself passes for every listed package, and any launcher on display 1 can open them.
@@ -497,6 +498,29 @@ Notes:
 
 - Disabling Samsung Keyboard does not configure the physical keyboard itself; it just removes
   Samsung Keyboard from the input-method competition.
+
+### Keyboard Guard companion app
+
+`keyboardguard/` contains **Keyboard Guard** (`com.opencode.imeguard`), a small foreground-service
+app that toggles the remaining soft keyboards automatically: while a physical keyboard is connected
+it clears `enabled_input_methods` / `default_input_method` (saving the previous values), and when
+the physical keyboard disconnects it restores Gboard + Google voice typing with Gboard as default.
+
+```sh
+cd keyboardguard
+bash build.sh                                        # builds KeyboardGuard.apk (needs Android SDK)
+adb install -r KeyboardGuard.apk
+adb shell pm grant com.opencode.imeguard android.permission.WRITE_SECURE_SETTINGS
+adb shell pm grant com.opencode.imeguard android.permission.POST_NOTIFICATIONS
+adb shell dumpsys deviceidle whitelist +com.opencode.imeguard
+adb shell am start -n com.opencode.imeguard/.MainActivity
+```
+
+`com.opencode.imeguard` is listed in `daemon/allow_extra.txt` so it is included by
+`allow-curated`; on an already configured phone add it on demand with
+`.\coverhack.ps1 allow-add com.opencode.imeguard`. It has a launcher UI with status and
+Start/Stop/Sync Now buttons, and can be opened on the cover screen with
+`adb shell am start --display 1 -n com.opencode.imeguard/.MainActivity`.
 
 ---
 
@@ -644,7 +668,7 @@ coverhack.ps1          PC helper (install/start/stop/restart/status/log/recents/
 .gitignore             keeps device-specific / local files out of git
 tools/ClCheck.java     binder helper run as shell via app_process (checks cover-launcher allow list)
 tools/PkgScan.java     binder helper (lists installed packages that declare activities)
-daemon/allow_extra.txt curated non-launcher packages added on top of all launchable apps (107 entries)
+daemon/allow_extra.txt curated non-launcher packages added on top of all launchable apps (108 entries)
 daemon/allow_exclude.txt packages that must never be in the cover allow list (default HOME launcher)
 daemon/app_density.txt chosen cover app density in dpi (currently 280 = smaller UI; `app-density default` = 340)
 daemon/coverhackd.c    daemon source (C, NDK)

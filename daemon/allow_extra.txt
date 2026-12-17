@@ -1,6 +1,6 @@
 # Extra packages allowed on the cover screen besides every launchable app (query-activities MAIN/LAUNCHER).
 # Curated so the MultiStar allow list stays below the RemoteViews widget bitmap limit: 288 icons max
-# (16,588,800 bytes / 57,600 bytes per 120x120 icon). With 72 launchable + ~107 extras = 179 entries (~10.3 MB).
+# (16,588,800 bytes / 57,600 bytes per 120x120 icon). With 72 launchable + ~108 extras = 180 entries (~10.4 MB).
 # Add more with: .\coverhack.ps1 allow-add <pkg> [pkg ...]   (keep the total <= 280 for a safety margin).
 # Remove with:  .\coverhack.ps1 allow-remove <pkg>
 com.android.bluetooth
@@ -28,6 +28,7 @@ com.google.android.photopicker
 com.google.android.safetycore
 com.google.android.tts
 com.google.android.webview
+com.opencode.imeguard
 com.osp.app.signin
 com.samsung.SMT
 com.samsung.accessibility
