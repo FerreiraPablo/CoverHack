@@ -8,6 +8,9 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
 import android.hardware.SensorManager;
 import android.os.Build;
 import android.os.Handler;
@@ -26,12 +29,20 @@ public class AutoRotateService extends Service {
     private static final int NOTIF_ID = 2;
     private static final String KEY_AUTO_ROTATE = "auto_rotate_enabled";
     private static final long DEBOUNCE_MS = 650;
+    // Gravity along z (out of the screen) above this means the phone is lying nearly flat;
+    // orientation from x/y is unreliable there, so keep the current rotation instead of spinning.
+    private static final float FLAT_Z_THRESHOLD = 8.5f;
 
     private static volatile boolean running = false;
     private static volatile int currentRotation = -1;
 
     private Handler handler;
     private ExecutorService io;
+    private SensorManager sensorManager;
+    private Sensor accelerometer;
+    private SensorEventListener accelerometerListener;
+    private volatile boolean flat = false;
+    private int lastOrientation = OrientationEventListener.ORIENTATION_UNKNOWN;
     private OrientationEventListener listener;
     private int pendingRotation = -1;
     private Runnable pendingApply;
@@ -82,9 +93,41 @@ public class AutoRotateService extends Service {
 
         handler = new Handler(Looper.getMainLooper());
         io = Executors.newSingleThreadExecutor();
+
+        sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+        if (sensorManager != null) {
+            accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            if (accelerometer != null) {
+                accelerometerListener = new SensorEventListener() {
+                    @Override
+                    public void onSensorChanged(SensorEvent event) {
+                        if (event.values.length < 3) return;
+                        boolean nowFlat = Math.abs(event.values[2]) > FLAT_Z_THRESHOLD;
+                        if (nowFlat != flat) {
+                            flat = nowFlat;
+                            if (flat) {
+                                Log.i(TAG, "phone is nearly flat; holding current rotation");
+                                cancelPending();
+                            } else if (lastOrientation != OrientationEventListener.ORIENTATION_UNKNOWN) {
+                                handleOrientation(lastOrientation);
+                            }
+                        }
+                    }
+
+                    @Override
+                    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+                    }
+                };
+                sensorManager.registerListener(accelerometerListener, accelerometer,
+                        SensorManager.SENSOR_DELAY_NORMAL);
+            }
+        }
+
         listener = new OrientationEventListener(this, SensorManager.SENSOR_DELAY_NORMAL) {
             @Override
             public void onOrientationChanged(int orientation) {
+                lastOrientation = orientation;
+                if (flat) return;
                 handleOrientation(orientation);
             }
         };
@@ -97,6 +140,7 @@ public class AutoRotateService extends Service {
     }
 
     private void handleOrientation(int orientation) {
+        if (flat) return;
         int rotation = rotationForOrientation(orientation);
         if (rotation < 0) return;
         if (rotation == currentRotation) {
@@ -195,6 +239,9 @@ public class AutoRotateService extends Service {
         running = false;
         if (listener != null) {
             listener.disable();
+        }
+        if (sensorManager != null && accelerometerListener != null) {
+            sensorManager.unregisterListener(accelerometerListener);
         }
         if (handler != null) {
             handler.removeCallbacksAndMessages(null);

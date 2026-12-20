@@ -11,10 +11,20 @@ The app bundles the `coverhackd` native daemon and drives it through
 the one-time Shizuku setup, the phone can deploy and control everything on its own.
 
 - Package: `com.ferreirapablo.coverhack`
-- Version: `2.2.0` (`versionCode 5`)
+- Version: `2.2.1` (`versionCode 6`)
 - Min Android: API 29 (tested on Android 14 / One UI 6.1.1)
 - `targetSdkVersion` 33 (required so `Settings.Secure.ENABLED_INPUT_METHODS` remains readable on
   Android 14+)
+
+---
+
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="240" alt="Home tab"/>
+  <img src="docs/screenshots/cover.png" width="240" alt="Cover tab"/>
+  <img src="docs/screenshots/keys.png" width="240" alt="Keys tab"/>
+</p>
 
 ---
 
@@ -77,6 +87,7 @@ The native daemon runs as uid 2000 (`shell`). A normal app cannot read `/dev/inp
     active (keyboard/typing devices are never grabbed).
   - **Auto-rotate** — follows the device's physical orientation using a foreground orientation
     service with a short debounce (~0.65 s); keyboard and volume hotkeys are off in this mode.
+    When the phone is lying nearly flat, rotation is held steady instead of spinning.
   - Mode is saved in `/data/local/tmp/coverhack/rotation_hotkeys.conf` (`keyboard`, `volume`, or `auto`).
 - **Samsung Keyboard** — optional disable/enable buttons for physical-keyboard use.
 
@@ -274,8 +285,8 @@ Optional release-signing secrets (if unset the workflow falls back to a debug-si
 
 Create a release locally:
 ```powershell
-git tag v2.2.0
-git push origin v2.2.0
+git tag v2.2.1
+git push origin v2.2.1
 ```
 
 ---
