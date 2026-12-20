@@ -997,8 +997,9 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
         styleChoiceChip(hotkeyKeyboardChip, !volume);
         styleChoiceChip(hotkeyVolumeChip, volume);
         hotkeyHintView.setText(volume
-                ? "Volume Up = +90° · Volume Down = −90°. Hardware volume keys are grabbed "
-                + "for rotation; keyboard Cmd+1–4 is off."
+                ? "Long-press Volume Up = +90° · long-press Volume Down = −90° (hold ~0.6 s). "
+                + "A short tap does nothing; hardware volume keys are grabbed and keyboard "
+                + "Cmd+1–4 is off."
                 : "Cmd/Meta + 1–4 = 0° / 90° / 180° / 270° on a physical keyboard. "
                 + "Volume keys stay stock.");
     }

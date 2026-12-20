@@ -11,7 +11,7 @@ The app bundles the `coverhackd` native daemon and drives it through
 the one-time Shizuku setup, the phone can deploy and control everything on its own.
 
 - Package: `com.ferreirapablo.coverhack`
-- Version: `2.1.0` (`versionCode 3`)
+- Version: `2.1.1` (`versionCode 4`)
 - Min Android: API 29 (tested on Android 14 / One UI 6.1.1)
 - `targetSdkVersion` 33 (required so `Settings.Secure.ENABLED_INPUT_METHODS` remains readable on
   Android 14+)
@@ -72,8 +72,9 @@ The native daemon runs as uid 2000 (`shell`). A normal app cannot read `/dev/inp
     restores them when it disconnects.
 - **Rotation hotkeys**:
   - **Keyboard · Cmd+1–4** (default) — Cmd/Meta + 1/2/3/4 = 0°/90°/180°/270°; volume keys stay stock.
-  - **Volume keys** — Volume Up = +90°, Volume Down = −90°; the built-in volume-key input devices
-    are grabbed while this mode is active (keyboard/typing devices are never grabbed).
+  - **Volume keys** — long-press Volume Up (~0.6 s) = +90°, long-press Volume Down (~0.6 s) = −90°;
+    a short tap does nothing. The built-in volume-key input devices are grabbed while this mode is
+    active (keyboard/typing devices are never grabbed).
   - Mode is saved in `/data/local/tmp/coverhack/rotation_hotkeys.conf`.
 - **Samsung Keyboard** — optional disable/enable buttons for physical-keyboard use.
 
@@ -158,7 +159,7 @@ automatically. No PC is required for normal use.
 
 ### Physical controls
 - **Keyboard mode:** Cmd/Meta + 1/2/3/4 → cover rotation 0°/90°/180°/270°.
-- **Volume mode:** Volume Up → +90°, Volume Down → −90°.
+- **Volume mode:** long-press Volume Up (~0.6 s) → +90°, long-press Volume Down (~0.6 s) → −90°; a short tap is ignored.
 - **Cover touchscreen:** swipe up & hold (from the bottom gesture zone ~0.33 s) → Recents on display 1.
 
 ### On-device files (`/data/local/tmp/coverhack/`)

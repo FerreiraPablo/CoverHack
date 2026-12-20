@@ -615,7 +615,7 @@ final class CoverHackOps {
             String reply = DaemonClient.send("rotation_hotkeys " + mode, 900);
             if (reply != null && reply.startsWith("ok")) {
                 return Constants.HOTKEYS_VOLUME.equals(mode)
-                        ? "Rotation hotkeys: volume keys (Up +90°, Down −90°)"
+                        ? "Rotation hotkeys: volume keys (hold Up +90°, hold Down −90°)"
                         : "Rotation hotkeys: keyboard Cmd+1–4";
             }
         }

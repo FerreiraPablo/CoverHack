@@ -15,8 +15,9 @@
  *   - Cover launcher is selectable (default Niagara Launcher); persisted in
  *     /data/local/tmp/coverhack/launcher.conf
  *   - Rotation hotkeys are selectable: physical keyboard Cmd/Meta+1..4 (default)
- *     or hardware volume keys (Volume Up = +90 deg, Volume Down = -90 deg),
- *     persisted in /data/local/tmp/coverhack/rotation_hotkeys.conf
+ *     or hardware volume keys (long-press Volume Up = +90 deg, long-press
+ *     Volume Down = -90 deg), persisted in
+ *     /data/local/tmp/coverhack/rotation_hotkeys.conf
  *
  * Volume keys are only grabbed while the volume rotation-hotkey mode is active.
  *
@@ -721,6 +722,7 @@ static int ms_until_kbd_scan(uint64_t t) {
 /* ------------------------- hardware volume keys as rotation hotkeys */
 
 #define VOL_MAX 4
+#define VOLUME_LONG_PRESS_MS 600
 
 typedef struct {
     int fd;
@@ -730,6 +732,9 @@ typedef struct {
 static vol_dev_t g_vol[VOL_MAX];
 static int g_vol_count = 0;
 static int g_vol_grabbed = 0;
+static int g_vol_key_down = 0;      /* KEY_VOLUMEUP / KEY_VOLUMEDOWN while held */
+static int g_vol_key_triggered = 0; /* already rotated for this press */
+static uint64_t g_vol_key_down_ms = 0;
 
 static int volume_probe(int fd) {
     unsigned long evbits[4];
@@ -791,10 +796,13 @@ static void save_hotkey_mode(void) {
 static void set_hotkey_mode(int volume) {
     volume = volume ? 1 : 0;
     g_hotkey_volume = volume;
+    g_vol_key_down = 0;
+    g_vol_key_triggered = 0;
+    g_vol_key_down_ms = 0;
     set_volume_grab(volume);
     save_hotkey_mode();
     log_msg("rotation hotkeys -> %s", volume
-            ? "volume keys (Volume Up +90, Volume Down -90)"
+            ? "volume keys (hold Volume Up +90, hold Volume Down -90, 600ms)"
             : "keyboard Cmd+1..4");
 }
 
@@ -822,14 +830,48 @@ static void load_hotkey_mode(void) {
 
 static void vol_handle_event(const struct input_event *ev) {
     if (!g_hotkey_volume) return;
-    if (ev->type != EV_KEY || ev->value != 1) return;
-    if (ev->code == KEY_VOLUMEUP) {
-        log_msg("volume: UP -> rotation +90");
+    if (ev->type != EV_KEY) return;
+    int code = ev->code;
+    if (code != KEY_VOLUMEUP && code != KEY_VOLUMEDOWN) return;
+    if (ev->value == 1) {
+        if (g_vol_key_down != 0) return;
+        g_vol_key_down = code;
+        g_vol_key_triggered = 0;
+        g_vol_key_down_ms = now_ms();
+        log_msg("volume: %s down (hold %dms to rotate)",
+                code == KEY_VOLUMEUP ? "UP" : "DOWN", VOLUME_LONG_PRESS_MS);
+    } else if (ev->value == 0) {
+        if (g_vol_key_down == code) {
+            if (!g_vol_key_triggered) {
+                log_msg("volume: %s released before long press -> ignored",
+                        code == KEY_VOLUMEUP ? "UP" : "DOWN");
+            }
+            g_vol_key_down = 0;
+            g_vol_key_triggered = 0;
+        }
+    }
+    /* value == 2 is a kernel auto-repeat; ignore until long-press threshold is met. */
+}
+
+static void check_volume_long_press(uint64_t t) {
+    if (!g_hotkey_volume || g_vol_key_down == 0 || g_vol_key_triggered) return;
+    if (t - g_vol_key_down_ms < VOLUME_LONG_PRESS_MS) return;
+    g_vol_key_triggered = 1;
+    if (g_vol_key_down == KEY_VOLUMEUP) {
+        log_msg("volume: UP long press -> rotation +90");
         rotate_step(+1);
-    } else if (ev->code == KEY_VOLUMEDOWN) {
-        log_msg("volume: DOWN -> rotation -90");
+    } else if (g_vol_key_down == KEY_VOLUMEDOWN) {
+        log_msg("volume: DOWN long press -> rotation -90");
         rotate_step(-1);
     }
+}
+
+static int ms_until_volume_long_press(uint64_t t) {
+    if (!g_hotkey_volume || g_vol_key_down == 0 || g_vol_key_triggered) return 1000;
+    uint64_t deadline = g_vol_key_down_ms + VOLUME_LONG_PRESS_MS;
+    if (deadline <= t) return 0;
+    uint64_t diff = deadline - t;
+    return diff > 1000 ? 1000 : (int)diff;
 }
 
 static void vol_drain(int idx) {
@@ -1156,7 +1198,9 @@ int main(int argc, char **argv) {
         uint64_t t = now_ms();
         int tmo_timer = ms_until_next_timer(t);
         int tmo_scan = ms_until_kbd_scan(t);
+        int tmo_vol = ms_until_volume_long_press(t);
         int timeout = tmo_timer < tmo_scan ? tmo_timer : tmo_scan;
+        if (tmo_vol < timeout) timeout = tmo_vol;
         int pr = poll(pfds, (nfds_t)nfds, timeout);
         if (pr < 0) {
             if (errno == EINTR) continue;
@@ -1202,7 +1246,9 @@ int main(int argc, char **argv) {
             scan_keyboards();
             g_next_kbd_scan_ms = now + 1500;
         }
-        check_timers(now_ms());
+        uint64_t loop_now = now_ms();
+        check_timers(loop_now);
+        check_volume_long_press(loop_now);
     }
 
     log_msg("coverhackd stopping");
