@@ -37,8 +37,11 @@ case "$1" in
     am start --display 1 -n "$2"
     ;;
   launcher)
-    COMP=$(cat $DIR/launcher.conf 2>/dev/null)
-    [ -n "$COMP" ] || COMP=bitpit.launcher/.ui.HomeActivity
+    COMP=$(cat $DIR/launcher.conf 2>/dev/null | tr -d '\r\n')
+    if [ -z "$COMP" ]; then
+      COMP=$(cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tr -d '\r' | grep -E '^[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+$' | grep -vE 'FallbackHome|ResolverActivity|^android/' | tail -n 1)
+    fi
+    [ -n "$COMP" ] || { echo "no cover launcher selected"; exit 1; }
     am start --display 1 -n "$COMP"
     ;;
   nav)

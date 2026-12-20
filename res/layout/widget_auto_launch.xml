@@ -25,7 +25,7 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
         android:gravity="center"
-        android:text="Niagara"
+        android:text="Launcher"
         android:textColor="#E8DEF8"
         android:textSize="34sp"
         android:textStyle="bold"/>

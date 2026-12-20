@@ -19,7 +19,6 @@ final class Constants {
     static final String SYSTEMUI = "com.android.systemui";
     static final String RECENTS_ACTIVITY =
             "com.sec.android.app.launcher/com.android.quickstep.RecentsActivity";
-    static final String DEFAULT_LAUNCHER = "bitpit.launcher/.ui.HomeActivity";
     static final String HOTKEYS_KEYBOARD = "keyboard";
     static final String HOTKEYS_VOLUME = "volume";
     static final String HOTKEYS_AUTO = "auto";

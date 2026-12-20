@@ -101,11 +101,14 @@ public class QuickActionsWidgetProvider extends AppWidgetProvider {
     }
 
     static String launcherButtonLabel(Context context) {
-        String component = context.getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
-                .getString("launcher_component", Constants.DEFAULT_LAUNCHER);
+        String component = CoverHackOps.getSelectedLauncherLocal(context);
+        if (component == null || component.isEmpty()) {
+            return "Launcher";
+        }
         String label = CoverHackOps.getLauncherLabel(context, component);
-        if (label == null || label.trim().isEmpty() || label.equals(component)) {
-            return "Niagara";
+        if (label == null || label.trim().isEmpty() || label.equals(component)
+                || label.contains("/")) {
+            return "Launcher";
         }
         // Keep the button label compact (e.g. "Niagara Launcher" -> "Niagara").
         if (label.length() > 14) {

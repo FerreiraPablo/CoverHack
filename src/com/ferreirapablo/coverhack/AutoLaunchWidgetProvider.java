@@ -11,9 +11,9 @@ import android.util.Log;
 import android.widget.RemoteViews;
 
 /**
- * Native cover-screen trigger widget. Samsung broadcasts
- * {@link #ACTION_VISIBILITY_CHANGED} when this widget's page becomes visible; that
- * automatically opens the selected cover launcher (Niagara by default).
+ * Native cover-screen trigger widget. Samsung reports page visibility through widget options
+ * ({@code visible=true/false}) and, on the alternate cover home path, through
+ * {@link #ACTION_VISIBILITY_CHANGED}; both automatically open the user-selected cover launcher.
  */
 public class AutoLaunchWidgetProvider extends AppWidgetProvider {
     private static final String TAG = "CoverHackAutoWidget";

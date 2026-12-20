@@ -12,8 +12,9 @@
  *   - Swipe up & hold on cover touchscreen : open Recents on display 1
  *     (completes Android gesture navigation on the cover screen: the native
  *      cover gesture nav provides swipe-up = Home and edge-swipe = Back)
- *   - Cover launcher is selectable (default Niagara Launcher); persisted in
- *     /data/local/tmp/coverhack/launcher.conf
+ *   - Cover launcher is selectable (any installed HOME launcher); persisted in
+ *     /data/local/tmp/coverhack/launcher.conf, falling back to the current default
+ *     HOME launcher when no explicit selection was saved
  *   - Rotation mode is selectable: physical keyboard Cmd/Meta+1..4 (default),
  *     hardware volume keys (long-press Volume Up = +90 deg, long-press Volume
  *     Down = -90 deg), or auto-rotate driven by the app orientation sensor;
@@ -75,7 +76,6 @@
 #define TOUCH_REFIRE_DELAY_MS 450
 #define TOUCH_MAX_SLOTS 10
 
-#define DEFAULT_LAUNCHER_COMPONENT "bitpit.launcher/.ui.HomeActivity"
 #define LAUNCHER_CONFIG STATE_DIR "/launcher.conf"
 #define HOTKEYS_CONFIG STATE_DIR "/rotation_hotkeys.conf"
 #define AUTO_HOME_OFF_MARKER STATE_DIR "/auto_home_off"
@@ -174,7 +174,8 @@ static int lid_closed_from_fd(int fd) {
 
 static int g_lid_closed = 1;
 static int g_rot = 0;
-static char g_launcher_component[256] = DEFAULT_LAUNCHER_COMPONENT;
+static char g_launcher_component[256];
+static int g_launcher_configured = 0;
 static int g_hotkey_volume = 0; /* volume-key long-press rotation mode */
 static int g_hotkey_auto = 0;   /* auto-rotate mode (driven by the app sensor service) */
 /* While opening/switching to Recents, ignore transient "cover home focused" events so the
@@ -229,8 +230,54 @@ static int launcher_component_valid(const char *s) {
     return 1;
 }
 
+static int launcher_component_fallback(const char *s) {
+    if (!s || !*s) return 1;
+    return strstr(s, "FallbackHome") != NULL || strstr(s, "ResolverActivity") != NULL ||
+           strncmp(s, "android/", 8) == 0;
+}
+
+/* Discover the user's current default HOME launcher instead of assuming a hardcoded package. */
+static int discover_default_launcher(char *out, size_t out_sz) {
+    out[0] = 0;
+    const char *commands[2] = {
+        "cmd package resolve-activity --brief --user 0 "
+        "-a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null",
+        "cmd package query-activities --brief --user 0 "
+        "-a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null"
+    };
+    for (int i = 0; i < 2 && !out[0]; i++) {
+        FILE *fp = popen(commands[i], "r");
+        if (!fp) continue;
+        char line[256];
+        while (fgets(line, sizeof(line), fp)) {
+            size_t len = strlen(line);
+            while (len > 0 && (line[len - 1] == '\n' || line[len - 1] == '\r' ||
+                               line[len - 1] == ' ' || line[len - 1] == '\t')) {
+                line[--len] = 0;
+            }
+            char *start = line;
+            while (*start == ' ' || *start == '\t') start++;
+            if (!launcher_component_valid(start) || launcher_component_fallback(start)) continue;
+            snprintf(out, out_sz, "%s", start);
+            if (i == 1) break; /* first installed HOME activity from query-activities */
+        }
+        pclose(fp);
+    }
+    return out[0] != 0;
+}
+
+static int resolve_launcher_component(void) {
+    if (g_launcher_component[0]) return 1;
+    if (discover_default_launcher(g_launcher_component, sizeof(g_launcher_component))) {
+        log_msg("cover launcher: %s (current default HOME)", g_launcher_component);
+        return 1;
+    }
+    return 0;
+}
+
 static void load_launcher_component(void) {
-    snprintf(g_launcher_component, sizeof(g_launcher_component), "%s", DEFAULT_LAUNCHER_COMPONENT);
+    g_launcher_component[0] = 0;
+    g_launcher_configured = 0;
     FILE *fp = fopen(LAUNCHER_CONFIG, "r");
     if (fp) {
         char line[256] = {0};
@@ -241,13 +288,20 @@ static void load_launcher_component(void) {
             }
             if (launcher_component_valid(line)) {
                 snprintf(g_launcher_component, sizeof(g_launcher_component), "%s", line);
+                g_launcher_configured = 1;
             } else {
-                log_msg("WARN: invalid launcher config '%s'; using default", line);
+                log_msg("WARN: invalid launcher config '%s'; ignoring", line);
             }
         }
         fclose(fp);
     }
-    log_msg("cover launcher: %s", g_launcher_component);
+    if (g_launcher_configured) {
+        log_msg("cover launcher: %s", g_launcher_component);
+    } else if (resolve_launcher_component()) {
+        /* keep following the system default until the user picks one explicitly */
+    } else {
+        log_msg("cover launcher: none selected (choose an installed HOME launcher in CoverHack)");
+    }
 }
 
 static void save_launcher_component(void) {
@@ -261,16 +315,22 @@ static void save_launcher_component(void) {
 static int set_launcher_component(const char *component) {
     if (!launcher_component_valid(component)) return 0;
     snprintf(g_launcher_component, sizeof(g_launcher_component), "%s", component);
+    g_launcher_configured = 1;
     save_launcher_component();
     log_msg("cover launcher set to %s", g_launcher_component);
     return 1;
 }
 
-static void do_launcher(void) {
+static int do_launcher(void) {
+    if (!resolve_launcher_component()) {
+        log_msg("action: open launcher skipped (none selected/available)");
+        return 0;
+    }
     char cmd[384];
     log_msg("action: open launcher %s on display %d", g_launcher_component, DISPLAY_ID);
     snprintf(cmd, sizeof(cmd), "am start --display 1 -n %s >/dev/null 2>&1", g_launcher_component);
     run_cmd_async(cmd);
+    return 1;
 }
 
 /* ------------------------------------------- event watcher (auto cover home) */
@@ -284,6 +344,10 @@ static char g_event_buf[4096];
 static size_t g_event_buf_len = 0;
 
 static void trigger_launcher_home(void) {
+    if (!resolve_launcher_component()) {
+        log_msg("event: cover home focused -> no cover launcher selected");
+        return;
+    }
     log_msg("event: cover home focused -> arm launcher %s (waits for unlocked state)",
             g_launcher_component);
     /* The cover home panel can also gain focus on the lock screen (e.g. while swiping
@@ -1025,10 +1089,17 @@ static void handle_client(int cfd) {
         set_rotation(0);
         snprintf(reply, sizeof(reply), "ok rotation=0\n");
     } else if (strcmp(buf, "launcher") == 0) {
-        do_launcher();
-        snprintf(reply, sizeof(reply), "ok launcher=%s\n", g_launcher_component);
+        if (do_launcher()) {
+            snprintf(reply, sizeof(reply), "ok launcher=%s\n", g_launcher_component);
+        } else {
+            snprintf(reply, sizeof(reply), "err no_launcher\n");
+        }
     } else if (strcmp(buf, "launcher get") == 0) {
-        snprintf(reply, sizeof(reply), "ok launcher=%s\n", g_launcher_component);
+        if (resolve_launcher_component()) {
+            snprintf(reply, sizeof(reply), "ok launcher=%s\n", g_launcher_component);
+        } else {
+            snprintf(reply, sizeof(reply), "err no_launcher\n");
+        }
     } else if (strncmp(buf, "launcher set ", 13) == 0) {
         if (set_launcher_component(buf + 13)) {
             snprintf(reply, sizeof(reply), "ok launcher=%s\n", g_launcher_component);

@@ -105,7 +105,7 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
     private String daemonStatusRaw = null;
     private String allowSummaryText = "Allow list: waiting for Shizuku…";
     private String logText = "Open the Log tab to load the daemon log.";
-    private String currentLauncherComponent = Constants.DEFAULT_LAUNCHER;
+    private String currentLauncherComponent = "";
     private String currentLauncherLabel = "";
     private String rotationHotkeysMode = Constants.HOTKEYS_KEYBOARD;
     private final List<CoverHackOps.LauncherOption> launcherOptions = new ArrayList<>();
@@ -624,6 +624,14 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
                 rowWeight(1f, 7));
         launcherCard.addView(launcherRow);
         addCard(page, launcherCard, 0);
+        if (currentLauncherComponent.isEmpty()) {
+            currentLauncherComponent = CoverHackOps.getSelectedLauncherLocal(this);
+            if (!currentLauncherComponent.isEmpty()) {
+                currentLauncherLabel = CoverHackOps.getLauncherLabel(
+                        this, currentLauncherComponent);
+            }
+        }
+        updateLauncherUi();
 
         LinearLayout allowCard = card();
         allowCard.addView(sectionLabel("Cover allow list"));
@@ -997,6 +1005,13 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
 
     private void updateLauncherUi() {
         if (launcherNameView == null) return;
+        if (currentLauncherComponent == null || currentLauncherComponent.isEmpty()) {
+            launcherNameView.setText("No launcher selected");
+            if (launcherComponentView != null) {
+                launcherComponentView.setText("Choose an installed HOME launcher");
+            }
+            return;
+        }
         if (currentLauncherLabel == null || currentLauncherLabel.isEmpty()) {
             currentLauncherLabel = CoverHackOps.getLauncherLabel(this, currentLauncherComponent);
         }

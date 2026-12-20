@@ -1,26 +1,26 @@
-# Packages that must NEVER be in the cover-launcher allow list:
-# - bitpit.launcher is the default HOME role on this phone (Niagara Launcher)
+# Packages that must NEVER be in the cover-launcher allow list.
 #
-# Why: system_server's CoverLauncherTaskUtils.modifyDisplayTargetForCoverLauncherIfNeeded()
+# The current default HOME launcher package is excluded dynamically (CoverHack app and
+# legacy/coverhack.ps1 resolve it from Android's HOME intent), and you can list any extra
+# packages here, one per line. Do not list com.sec.android.app.launcher (One UI Launcher):
+# it must stay allowed because cover Recents depends on it.
+#
+# Why the default HOME launcher is excluded:
+# system_server's CoverLauncherTaskUtils.modifyDisplayTargetForCoverLauncherIfNeeded()
 # redirects a launch to display 1 when the target package is cover-launcher enabled and the
 # cover display is focused. For an implicit HOME intent (e.g. One UI Launcher's RecentsActivity
 # calling startCloseRecents(), or system_server startHomeActivity for display 0) whose default
-# HOME resolves to Niagara, this redirects the HOME launch from display 0 to display 1.
-# ActivityStarter then rejects it in canStartHomeOnDisplayArea() because Niagara's HomeActivity
-# has launchMode=singleTask ("Cannot launch home on display area DefaultTaskDisplayArea_d1",
-# result START_CANCELED):
+# HOME resolves to an allow-listed launcher, this redirects the HOME launch from display 0 to
+# display 1. ActivityStarter then rejects it in canStartHomeOnDisplayArea() when the launcher's
+# HomeActivity has launchMode=singleTask ("Cannot launch home on display area
+# DefaultTaskDisplayArea_d1", result START_CANCELED):
 #   - RecentsActivity crashes with "Activity could not be started for Intent MAIN/HOME"
 #     (PluginManagerImpl$CrashWhilePluginActiveException) -> black screen
 #   - system_server loops startHomeActivity every few ms -> system hang / SystemUI crash
-# With bitpit.launcher excluded, HOME intents are not redirected and start normally.
-# coverhackd still launches Niagara on display 1 with an explicit
-# `am start --display 1 -n bitpit.launcher/.ui.HomeActivity` (the shell uid 2000 caller is not
-# blocked by the cover-launcher gate because com.android.shell is not allow-listed).
+# Excluding the default HOME package keeps HOME intents on display 0; CoverHack still launches
+# the selected cover launcher explicitly on display 1 with
+# `am start --display 1 -n <pkg>/<activity>` (uid 2000 is not blocked by the cover-launcher gate).
 #
 # NOTE: com.sec.android.app.launcher (Samsung One UI Home / RecentsActivity) MUST STAY ALLOWED:
 # its RecentsActivity needs the cover-launcher policy to list the cover display's tasks and to
-# launch a tapped task back on display 1. It is not the default HOME role, so keeping it allowed
-# does not trigger the HOME redirect crash above.
-# If you change the default HOME launcher, add that launcher's package here too (but not One UI
-# Launcher while it provides cover Recents).
-bitpit.launcher
+# launch a tapped task back on display 1.

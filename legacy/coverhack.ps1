@@ -175,10 +175,24 @@ function Get-CurrentAllowList {
   return @($parts[20].Split(';') | Where-Object { $_ -ne '' } | Sort-Object -Unique)
 }
 
+function Get-DefaultHomePackage {
+  $out = Invoke-Adb shell "cmd package resolve-activity --brief --user 0 -a android.intent.action.MAIN -c android.intent.category.HOME 2>/dev/null | tr -d '\r'"
+  $comp = @($out | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^[A-Za-z0-9_.]+/[A-Za-z0-9_.$]+$' -and $_ -notmatch 'FallbackHome|ResolverActivity' -and -not $_.StartsWith('android/') } | Select-Object -Last 1)
+  if ($comp.Count -gt 0) { return ($comp[0] -split '/')[0] }
+  return $null
+}
+
 function Get-ExcludedPackages {
+  $list = @()
   $f = Join-Path $devDir "allow_exclude.txt"
-  if (-not (Test-Path $f)) { return @() }
-  return @(Get-Content $f | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+  if (Test-Path $f) {
+    $list = @(Get-Content $f | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') })
+  }
+  $homePkg = Get-DefaultHomePackage
+  if ($homePkg -and $homePkg -ne 'com.sec.android.app.launcher' -and $list -notcontains $homePkg) {
+    $list += $homePkg
+  }
+  return $list
 }
 
 # MultiStar's multistar_cover_widget_policy_list holds AES-CBC encrypted package names with the
@@ -374,7 +388,7 @@ switch ($cmd) {
     if ($missing.Count -gt 0) { throw "Not installed on the phone: $($missing -join ', ')" }
     $excl = @(Get-ExcludedPackages)
     $blocked = @($add | Where-Object { $excl -contains $_ })
-    if ($blocked.Count -gt 0) { throw "Kept out of the cover allow list by daemon/allow_exclude.txt: $($blocked -join ', ') (HOME launchers trigger the system_server HOME-launch redirect/crash). Edit allow_exclude.txt if you really need this." }
+    if ($blocked.Count -gt 0) { throw "Kept out of the cover allow list (default HOME launcher / daemon/allow_exclude.txt): $($blocked -join ', ') (HOME launchers trigger the system_server HOME-launch redirect/crash)." }
     $new = @($cur + $add | Sort-Object -Unique)
     if ($new.Count -gt 280) { throw "Adding these would make $($new.Count) entries; limit is 280 (RemoteViews widget cap is 288 icons). Remove some with allow-remove first." }
     $n = Write-MultiStarPackages $new

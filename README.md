@@ -11,7 +11,7 @@ The app bundles the `coverhackd` native daemon and drives it through
 the one-time Shizuku setup, the phone can deploy and control everything on its own.
 
 - Package: `com.ferreirapablo.coverhack`
-- Version: `2.4.0` (`versionCode 8`)
+- Version: `2.4.1` (`versionCode 9`)
 - Min Android: API 29 (tested on Android 14 / One UI 6.1.1)
 - `targetSdkVersion` 33 (required so `Settings.Secure.ENABLED_INPUT_METHODS` remains readable on
   Android 14+)
@@ -38,7 +38,8 @@ bootloader-locked Z Flip 6:
   usable;
 - controls cover app density, gesture navigation and the One UI taskbar;
 - adds cover rotation controls and swipe-up-and-hold Recents;
-- shows a selectable third-party launcher (default Niagara) on the unlocked cover home;
+- shows any user-selected installed HOME launcher on the unlocked cover home (if none was picked
+  yet, it follows the phone's current default HOME launcher);
 - turns off on-screen keyboards automatically while a physical keyboard is connected;
 - makes every action available from a compact Material 3 UI that fits the 748×720 cover display.
 
@@ -60,8 +61,9 @@ The native daemon runs as uid 2000 (`shell`). A normal app cannot read `/dev/inp
 
 ### Cover
 - **Cover launcher** — pick any installed HOME launcher (Niagara, Lawnchair, Samsung One UI Home,
-  etc.); the choice is saved to `/data/local/tmp/coverhack/launcher.conf`. **Open now** launches it
-  on display 1.
+  etc.). Nothing is hardcoded: when no explicit choice is saved, CoverHack resolves the phone's
+  current default HOME launcher dynamically. The choice is saved to
+  `/data/local/tmp/coverhack/launcher.conf`. **Open now** launches it on display 1.
 - **Allow list** — shows the current total/launchable/extra counts:
   - **Curated** — rebuilds the curated list from installed launchable apps plus
     `legacy/daemon/allow_extra.txt`, excluding `allow_exclude.txt`, and re-enables MultiStar.
@@ -98,7 +100,7 @@ The native daemon runs as uid 2000 (`shell`). A normal app cannot read `/dev/inp
 - Native Android app widget registered for Samsung's Flex Window using both the standard
   `android.appwidget.provider` metadata and `com.samsung.android.appwidget.provider`
   (`display="sub_screen"`, `widgetCategory="home_screen|keyguard"`).
-- One-tap buttons: **Recents**, selected cover launcher (default **Niagara**), **Quick panel**
+- One-tap buttons: **Recents**, selected cover launcher, **Quick panel**
   (opens Samsung's native cover quick settings/status panel via `cmd statusbar expand-settings`),
   cover rotation **0° / 90° / 180° / 270°**, and **Open app**.
 - Enable it on the cover screen via **Settings → Cover screen → Widgets → CoverHack Quick Actions**
@@ -106,10 +108,10 @@ The native daemon runs as uid 2000 (`shell`). A normal app cannot read `/dev/inp
   whenever the daemon is running. Changing the launcher in the app updates the widget label
   automatically.
 
-### Launcher Trigger widget (automatic Niagara trigger)
+### Launcher Trigger widget (automatic launcher trigger)
 - A second native cover-screen widget, **CoverHack Launcher Trigger**. Simply swiping to this widget
-  page automatically opens the selected cover launcher (default **Niagara**). Tapping the page does
-  the same as a fallback.
+  page automatically opens the selected cover launcher (whatever the user picked; or the current
+  default HOME launcher if none was picked yet). Tapping the page does the same as a fallback.
 - Visibility is detected through Samsung's cover widget host:
   - `AppWidgetManager.updateAppWidgetOptions(..., {"visible": true/false})` (used by the current
     `SubLauncherWidget` carousel), handled in `onAppWidgetOptionsChanged`;
@@ -171,7 +173,8 @@ Open **CoverHack** (on the inner screen if the app is not yet allowed on the cov
 2. With permission granted, CoverHack deploys `coverhackd` and scripts to
    `/data/local/tmp/coverhack/` and auto-starts the daemon (if auto-start is enabled).
 3. Open the **Cover** tab and tap **Curated** to allow apps (includes `com.ferreirapablo.coverhack`).
-4. Pick a **Cover launcher** if you do not want Niagara (Cover tab → **Choose launcher**).
+4. Optionally pick a different **Cover launcher** (Cover tab → **Choose launcher**); any installed
+   HOME launcher works, and without a saved choice CoverHack follows the system default HOME.
 5. Open the **Keys** tab:
    - tap **Grant permissions via Shizuku**,
    - tap **Start Guard** if needed,

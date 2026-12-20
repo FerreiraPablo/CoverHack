@@ -85,7 +85,7 @@
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Niagara"
+            android:text="Launcher"
             android:textColor="#E8DEF8"
             android:textSize="12sp"
             android:textStyle="bold"/>
