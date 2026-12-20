@@ -581,6 +581,24 @@ final class CoverHackOps {
         return "Samsung Keyboard disabled";
     }
 
+    static String quickPanel() throws Exception {
+        if (DaemonClient.ping()) {
+            String reply = DaemonClient.send("quick_panel", 900);
+            if (reply != null) return "Quick panel opened";
+        }
+        sh("cmd statusbar expand-settings");
+        return "Quick panel opened";
+    }
+
+    static String collapsePanel() throws Exception {
+        if (DaemonClient.ping()) {
+            String reply = DaemonClient.send("collapse_panel", 900);
+            if (reply != null) return "Quick panel closed";
+        }
+        sh("cmd statusbar collapse");
+        return "Quick panel closed";
+    }
+
     static String setAutoHome(Context context, boolean on) throws Exception {
         if (DaemonClient.ping()) {
             String reply = DaemonClient.send("auto_home " + (on ? "on" : "off"), 900);

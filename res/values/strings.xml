@@ -2,5 +2,7 @@
 <resources>
     <string name="app_name">CoverHack</string>
     <string name="widget_label">CoverHack Quick Actions</string>
-    <string name="widget_description">Quick cover-screen actions: Recents, selected launcher, and cover rotation.</string>
+    <string name="widget_description">Quick cover-screen actions: recents, launcher, native quick panel, and cover rotation.</string>
+    <string name="auto_launch_widget_label">CoverHack Launcher Trigger</string>
+    <string name="auto_launch_widget_description">Opens your cover launcher automatically when this widget page is shown.</string>
 </resources>

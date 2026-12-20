@@ -18,6 +18,8 @@ public class QuickActionsWidgetProvider extends AppWidgetProvider {
             "com.ferreirapablo.coverhack.widget.LAUNCHER";
     private static final String ACTION_ROTATE =
             "com.ferreirapablo.coverhack.widget.ROTATE";
+    private static final String ACTION_QUICK_PANEL =
+            "com.ferreirapablo.coverhack.widget.QUICK_PANEL";
     private static final String EXTRA_ROTATION = "rotation";
 
     @Override
@@ -27,11 +29,21 @@ public class QuickActionsWidgetProvider extends AppWidgetProvider {
         }
     }
 
+    /** Re-renders all placed widgets (for example after the cover launcher changes). */
+    static void refresh(Context context) {
+        AppWidgetManager manager = AppWidgetManager.getInstance(context);
+        int[] ids = manager.getAppWidgetIds(
+                new ComponentName(context, QuickActionsWidgetProvider.class));
+        for (int id : ids) {
+            manager.updateAppWidget(id, buildViews(context));
+        }
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
         String action = intent == null ? null : intent.getAction();
         if (ACTION_RECENTS.equals(action) || ACTION_LAUNCHER.equals(action)
-                || ACTION_ROTATE.equals(action)) {
+                || ACTION_ROTATE.equals(action) || ACTION_QUICK_PANEL.equals(action)) {
             final PendingResult pendingResult = goAsync();
             final Context appContext = context.getApplicationContext();
             final int rotation = intent.getIntExtra(EXTRA_ROTATION, 0);
@@ -60,6 +72,9 @@ public class QuickActionsWidgetProvider extends AppWidgetProvider {
         } else if (ACTION_ROTATE.equals(action)) {
             CoverHackOps.rotate(rotation);
             Log.i(TAG, "widget: rotate " + rotation);
+        } else if (ACTION_QUICK_PANEL.equals(action)) {
+            CoverHackOps.quickPanel();
+            Log.i(TAG, "widget: quick panel");
         }
     }
 
@@ -71,6 +86,9 @@ public class QuickActionsWidgetProvider extends AppWidgetProvider {
                 actionIntent(context, ACTION_RECENTS, 0, 1));
         views.setOnClickPendingIntent(R.id.widget_launcher,
                 actionIntent(context, ACTION_LAUNCHER, 0, 2));
+        views.setTextViewText(R.id.widget_launcher, launcherButtonLabel(context));
+        views.setOnClickPendingIntent(R.id.widget_quick_panel,
+                actionIntent(context, ACTION_QUICK_PANEL, 0, 3));
         views.setOnClickPendingIntent(R.id.widget_rotate_0,
                 actionIntent(context, ACTION_ROTATE, 0, 10));
         views.setOnClickPendingIntent(R.id.widget_rotate_90,
@@ -80,6 +98,23 @@ public class QuickActionsWidgetProvider extends AppWidgetProvider {
         views.setOnClickPendingIntent(R.id.widget_rotate_270,
                 actionIntent(context, ACTION_ROTATE, 3, 13));
         return views;
+    }
+
+    static String launcherButtonLabel(Context context) {
+        String component = context.getSharedPreferences(Constants.PREFS, Context.MODE_PRIVATE)
+                .getString("launcher_component", Constants.DEFAULT_LAUNCHER);
+        String label = CoverHackOps.getLauncherLabel(context, component);
+        if (label == null || label.trim().isEmpty() || label.equals(component)) {
+            return "Niagara";
+        }
+        // Keep the button label compact (e.g. "Niagara Launcher" -> "Niagara").
+        if (label.length() > 14) {
+            int space = label.indexOf(' ');
+            if (space > 0) {
+                label = label.substring(0, space);
+            }
+        }
+        return label;
     }
 
     private static PendingIntent actionIntent(Context context, String action, int rotation,

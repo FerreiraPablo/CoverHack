@@ -25,7 +25,8 @@
  *   ping | status | recents | rotate | rotate_ccw | rotate N | reset | stop
  *   | launcher | launcher get | launcher set <pkg/activity>
  *   | auto_home on|off (alias: niagara on|off)
- *   | rotation_hotkeys keyboard|volume
+ *   | rotation_hotkeys keyboard|volume|auto
+ *   | quick_panel | collapse_panel
  *   | nav gesture | nav buttons
  *
  * A logcat events watcher reacts to the unlocked cover home gaining focus
@@ -1043,6 +1044,14 @@ static void handle_client(int cfd) {
         } else {
             snprintf(reply, sizeof(reply), "err invalid rotation_hotkeys\n");
         }
+    } else if (strcmp(buf, "quick_panel") == 0) {
+        log_msg("action: open native cover quick panel");
+        run_cmd_async("cmd statusbar expand-settings >/dev/null 2>&1");
+        snprintf(reply, sizeof(reply), "ok quick_panel\n");
+    } else if (strcmp(buf, "collapse_panel") == 0) {
+        log_msg("action: collapse native cover quick panel");
+        run_cmd_async("cmd statusbar collapse >/dev/null 2>&1");
+        snprintf(reply, sizeof(reply), "ok collapse_panel\n");
     } else if (strcmp(buf, "nav gesture") == 0 || strcmp(buf, "gesture") == 0) {
         set_nav_mode(1);
         snprintf(reply, sizeof(reply), "ok nav=gesture\n");

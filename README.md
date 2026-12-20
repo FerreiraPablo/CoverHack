@@ -11,7 +11,7 @@ The app bundles the `coverhackd` native daemon and drives it through
 the one-time Shizuku setup, the phone can deploy and control everything on its own.
 
 - Package: `com.ferreirapablo.coverhack`
-- Version: `2.3.0` (`versionCode 7`)
+- Version: `2.4.0` (`versionCode 8`)
 - Min Android: API 29 (tested on Android 14 / One UI 6.1.1)
 - `targetSdkVersion` 33 (required so `Settings.Secure.ENABLED_INPUT_METHODS` remains readable on
   Android 14+)
@@ -98,11 +98,25 @@ The native daemon runs as uid 2000 (`shell`). A normal app cannot read `/dev/inp
 - Native Android app widget registered for Samsung's Flex Window using both the standard
   `android.appwidget.provider` metadata and `com.samsung.android.appwidget.provider`
   (`display="sub_screen"`, `widgetCategory="home_screen|keyguard"`).
-- One-tap buttons: **Recents**, **Launcher**, cover rotation **0° / 90° / 180° / 270°**, and
-  **Open app**.
+- One-tap buttons: **Recents**, selected cover launcher (default **Niagara**), **Quick panel**
+  (opens Samsung's native cover quick settings/status panel via `cmd statusbar expand-settings`),
+  cover rotation **0° / 90° / 180° / 270°**, and **Open app**.
 - Enable it on the cover screen via **Settings → Cover screen → Widgets → CoverHack Quick Actions**
   (or the cover home widget picker). It calls `coverhackd`'s control socket directly, so it works
-  whenever the daemon is running.
+  whenever the daemon is running. Changing the launcher in the app updates the widget label
+  automatically.
+
+### Launcher Trigger widget (automatic Niagara trigger)
+- A second native cover-screen widget, **CoverHack Launcher Trigger**. Simply swiping to this widget
+  page automatically opens the selected cover launcher (default **Niagara**). Tapping the page does
+  the same as a fallback.
+- Visibility is detected through Samsung's cover widget host:
+  - `AppWidgetManager.updateAppWidgetOptions(..., {"visible": true/false})` (used by the current
+    `SubLauncherWidget` carousel), handled in `onAppWidgetOptionsChanged`;
+  - `com.samsung.android.sdk.subscreen.widget.action.VISIBILITY_CHANGED` broadcast
+    (`support_visibility_callback=true`) as a fallback for the other cover home path.
+- Add it from the cover widget picker like the Quick Actions widget. It uses the same Flex Window
+  metadata and `coverhackd` control socket.
 
 ---
 

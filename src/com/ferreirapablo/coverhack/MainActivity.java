@@ -1138,6 +1138,8 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
                     final CoverHackOps.LauncherOption option = launcherOptions.get(which);
                     runShizuku("Setting cover launcher", () -> {
                         CoverHackOps.setLauncher(this, option.component);
+                        QuickActionsWidgetProvider.refresh(this);
+                        AutoLaunchWidgetProvider.refresh(this);
                         return "Cover launcher: " + option.label;
                     });
                 })

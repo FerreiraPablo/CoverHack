@@ -63,7 +63,7 @@
             android:id="@+id/widget_recents"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginRight="5dp"
+            android:layout_marginRight="4dp"
             android:layout_weight="1"
             android:background="@drawable/widget_btn_primary"
             android:clickable="true"
@@ -71,22 +71,38 @@
             android:gravity="center"
             android:text="Recents"
             android:textColor="#381E72"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:textStyle="bold"/>
 
         <TextView
             android:id="@+id/widget_launcher"
             android:layout_width="0dp"
             android:layout_height="match_parent"
-            android:layout_marginLeft="5dp"
+            android:layout_marginLeft="4dp"
+            android:layout_marginRight="4dp"
             android:layout_weight="1"
             android:background="@drawable/widget_btn_tonal"
             android:clickable="true"
             android:focusable="true"
             android:gravity="center"
-            android:text="Launcher"
+            android:text="Niagara"
             android:textColor="#E8DEF8"
-            android:textSize="13sp"
+            android:textSize="12sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/widget_quick_panel"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/widget_btn_outline"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:text="Quick panel"
+            android:textColor="#E6E0E9"
+            android:textSize="11sp"
             android:textStyle="bold"/>
     </LinearLayout>
 
