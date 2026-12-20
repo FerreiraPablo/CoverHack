@@ -11,7 +11,7 @@ The app bundles the `coverhackd` native daemon and drives it through
 the one-time Shizuku setup, the phone can deploy and control everything on its own.
 
 - Package: `com.ferreirapablo.coverhack`
-- Version: `2.2.1` (`versionCode 6`)
+- Version: `2.3.0` (`versionCode 7`)
 - Min Android: API 29 (tested on Android 14 / One UI 6.1.1)
 - `targetSdkVersion` 33 (required so `Settings.Secure.ENABLED_INPUT_METHODS` remains readable on
   Android 14+)
@@ -93,6 +93,16 @@ The native daemon runs as uid 2000 (`shell`). A normal app cannot read `/dev/inp
 
 ### Log
 - Tail of `/data/local/tmp/coverhack/daemon.log` with a Refresh button.
+
+### Quick Actions widget (native cover screen widget)
+- Native Android app widget registered for Samsung's Flex Window using both the standard
+  `android.appwidget.provider` metadata and `com.samsung.android.appwidget.provider`
+  (`display="sub_screen"`, `widgetCategory="home_screen|keyguard"`).
+- One-tap buttons: **Recents**, **Launcher**, cover rotation **0° / 90° / 180° / 270°**, and
+  **Open app**.
+- Enable it on the cover screen via **Settings → Cover screen → Widgets → CoverHack Quick Actions**
+  (or the cover home widget picker). It calls `coverhackd`'s control socket directly, so it works
+  whenever the daemon is running.
 
 ---
 
@@ -285,8 +295,8 @@ Optional release-signing secrets (if unset the workflow falls back to a debug-si
 
 Create a release locally:
 ```powershell
-git tag v2.2.1
-git push origin v2.2.1
+git tag v2.3.0
+git push origin v2.3.0
 ```
 
 ---
@@ -328,12 +338,15 @@ legacy guide, allow-list internals and revert procedures.
 AndroidManifest.xml    Android app manifest (package com.ferreirapablo.coverhack)
 aidl/                  ICoverHackService.aidl (Shizuku UserService interface)
 src/                   Java sources (MainActivity, CoverHackOps, ShizukuClient, UserService,
-                       ImeGuardService, AutoStart, AssetDeployer, DaemonClient, …)
-res/                   Material-style resources and launcher/notification icons
+                       ImeGuardService, AutoRotateService, QuickActionsWidgetProvider, …)
+res/                   Material-style resources, icons and the cover-screen Quick Actions widget
+res/layout/            widget_quick_actions.xml (RemoteViews layout)
+res/xml/               appwidget + Samsung sub_screen widget provider metadata
 libs/                  vendored Shizuku API 13.1.5 jar + MIT license
 build.ps1 / build.sh   Gradle-less build scripts (aapt2 + aidl + javac + d8 + apksigner)
 legacy/                old PC scripts, daemon source/binary and standalone Keyboard Guard
 .github/workflows/     CI build + tag release workflow
+docs/screenshots/      real Z Flip 6 cover-screen screenshots for this README
 README.md              this guide
 ```
 

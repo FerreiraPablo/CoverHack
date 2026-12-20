@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">CoverHack</string>
+    <string name="widget_label">CoverHack Quick Actions</string>
+    <string name="widget_description">Quick cover-screen actions: Recents, selected launcher, and cover rotation.</string>
+</resources>
