@@ -130,6 +130,7 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
     private TextView densityValueView;
     private TextView hotkeyKeyboardChip;
     private TextView hotkeyVolumeChip;
+    private TextView hotkeyAutoChip;
     private TextView hotkeyHintView;
 
     private TextView guardPermissionView;
@@ -180,6 +181,9 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
         setTab(TAB_HOME);
         refreshLocalStatus();
         maybeAutoStartGuardOnOpen();
+        if (AutoRotateService.isEnabled(this) && !AutoRotateService.isRunning()) {
+            startAutoRotateService();
+        }
     }
 
     @Override
@@ -742,21 +746,26 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
         addCard(page, guardCard, 0);
 
         LinearLayout hotkeysCard = card();
-        hotkeysCard.addView(sectionLabel("Rotation hotkeys"));
+        hotkeysCard.addView(sectionLabel("Rotation mode"));
         hotkeyHintView = text("", 10, MUTED, false);
         hotkeyHintView.setPadding(0, 0, 0, dp(8));
         hotkeysCard.addView(hotkeyHintView);
         LinearLayout hotkeysRow = newRow();
-        hotkeyKeyboardChip = button("Keyboard · Cmd+1–4", 1,
+        hotkeyKeyboardChip = button("Keyboard", 1,
                 v -> setRotationHotkeys(Constants.HOTKEYS_KEYBOARD));
         hotkeyKeyboardChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hotkeyKeyboardChip.setMinHeight(dp(38));
-        hotkeyVolumeChip = button("Volume keys", 1,
+        hotkeyVolumeChip = button("Volume", 1,
                 v -> setRotationHotkeys(Constants.HOTKEYS_VOLUME));
         hotkeyVolumeChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
         hotkeyVolumeChip.setMinHeight(dp(38));
+        hotkeyAutoChip = button("Auto-rotate", 1,
+                v -> setRotationHotkeys(Constants.HOTKEYS_AUTO));
+        hotkeyAutoChip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        hotkeyAutoChip.setMinHeight(dp(38));
         hotkeysRow.addView(hotkeyKeyboardChip, rowWeight(1f, 0));
-        hotkeysRow.addView(hotkeyVolumeChip, rowWeight(1f, 7));
+        hotkeysRow.addView(hotkeyVolumeChip, rowWeight(1f, 6));
+        hotkeysRow.addView(hotkeyAutoChip, rowWeight(1f, 6));
         hotkeysCard.addView(hotkeysRow);
         addCard(page, hotkeysCard, 8);
 
@@ -941,10 +950,16 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
             updateLauncherUi();
         }
         String statusHotkeys = map.get("rotation_hotkeys");
-        if (statusHotkeys != null && !statusHotkeys.isEmpty()
-                && !statusHotkeys.equals(rotationHotkeysMode)) {
-            rotationHotkeysMode = statusHotkeys;
-            updateKeysUi();
+        if (statusHotkeys != null && !statusHotkeys.isEmpty()) {
+            if (!statusHotkeys.equals(rotationHotkeysMode)) {
+                rotationHotkeysMode = statusHotkeys;
+                updateKeysUi();
+            }
+            boolean auto = Constants.HOTKEYS_AUTO.equals(statusHotkeys);
+            if (auto != AutoRotateService.isEnabled(this)
+                    || (auto && !AutoRotateService.isRunning())) {
+                syncAutoRotateService(auto);
+            }
         }
     }
 
@@ -994,14 +1009,22 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
     private void updateKeysUi() {
         if (hotkeyHintView == null) return;
         boolean volume = Constants.HOTKEYS_VOLUME.equals(rotationHotkeysMode);
-        styleChoiceChip(hotkeyKeyboardChip, !volume);
+        boolean auto = Constants.HOTKEYS_AUTO.equals(rotationHotkeysMode);
+        styleChoiceChip(hotkeyKeyboardChip, !volume && !auto);
         styleChoiceChip(hotkeyVolumeChip, volume);
-        hotkeyHintView.setText(volume
-                ? "Long-press Volume Up = +90° · long-press Volume Down = −90° (hold ~0.6 s). "
-                + "A short tap does nothing; hardware volume keys are grabbed and keyboard "
-                + "Cmd+1–4 is off."
-                : "Cmd/Meta + 1–4 = 0° / 90° / 180° / 270° on a physical keyboard. "
-                + "Volume keys stay stock.");
+        styleChoiceChip(hotkeyAutoChip, auto);
+        if (auto) {
+            hotkeyHintView.setText("Automatically rotates the cover display from device "
+                    + "orientation. Hold the phone in the new orientation for a moment; "
+                    + "hotkeys are off.");
+        } else if (volume) {
+            hotkeyHintView.setText("Long-press Volume Up = +90° · long-press Volume Down = −90° "
+                    + "(hold ~0.6 s). A short tap does nothing; hardware volume keys are grabbed "
+                    + "and keyboard Cmd+1–4 is off.");
+        } else {
+            hotkeyHintView.setText("Cmd/Meta + 1–4 = 0° / 90° / 180° / 270° on a physical "
+                    + "keyboard. Volume keys stay stock.");
+        }
     }
 
     private void loadLaunchers(Runnable onDone) {
@@ -1051,6 +1074,7 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
                 keysInFlight = false;
                 rotationHotkeysMode = resultMode;
                 updateKeysUi();
+                syncAutoRotateService(Constants.HOTKEYS_AUTO.equals(resultMode));
             });
         });
     }
@@ -1122,7 +1146,38 @@ public class MainActivity extends Activity implements ShizukuClient.StateListene
     }
 
     private void setRotationHotkeys(String mode) {
-        runShizuku("Setting rotation hotkeys", () -> CoverHackOps.setRotationHotkeys(mode));
+        if (!ShizukuClient.isBinderAlive()) {
+            showSnackbar("Start Shizuku first, then try again");
+            return;
+        }
+        if (!ShizukuClient.hasPermission()) {
+            showSnackbar("Grant Shizuku permission first");
+            ShizukuClient.requestPermission();
+            return;
+        }
+        if (operationBusy) {
+            showSnackbar("Still working on the last action…");
+            return;
+        }
+        syncAutoRotateService(Constants.HOTKEYS_AUTO.equals(mode));
+        runShizuku("Setting rotation mode", () -> CoverHackOps.setRotationHotkeys(mode));
+    }
+
+    private void syncAutoRotateService(boolean auto) {
+        AutoRotateService.setEnabled(this, auto);
+        if (auto) {
+            if (!AutoRotateService.isRunning()) startAutoRotateService();
+        } else if (AutoRotateService.isRunning()) {
+            stopService(new Intent(this, AutoRotateService.class));
+        }
+    }
+
+    private void startAutoRotateService() {
+        try {
+            startForegroundService(new Intent(this, AutoRotateService.class));
+        } catch (Exception e) {
+            showSnackbar("Could not start auto-rotate: " + e.getMessage());
+        }
     }
 
     private void updateLogUi() {

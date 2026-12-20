@@ -14,10 +14,10 @@
  *      cover gesture nav provides swipe-up = Home and edge-swipe = Back)
  *   - Cover launcher is selectable (default Niagara Launcher); persisted in
  *     /data/local/tmp/coverhack/launcher.conf
- *   - Rotation hotkeys are selectable: physical keyboard Cmd/Meta+1..4 (default)
- *     or hardware volume keys (long-press Volume Up = +90 deg, long-press
- *     Volume Down = -90 deg), persisted in
- *     /data/local/tmp/coverhack/rotation_hotkeys.conf
+ *   - Rotation mode is selectable: physical keyboard Cmd/Meta+1..4 (default),
+ *     hardware volume keys (long-press Volume Up = +90 deg, long-press Volume
+ *     Down = -90 deg), or auto-rotate driven by the app orientation sensor;
+ *     persisted in /data/local/tmp/coverhack/rotation_hotkeys.conf
  *
  * Volume keys are only grabbed while the volume rotation-hotkey mode is active.
  *
@@ -174,7 +174,8 @@ static int lid_closed_from_fd(int fd) {
 static int g_lid_closed = 1;
 static int g_rot = 0;
 static char g_launcher_component[256] = DEFAULT_LAUNCHER_COMPONENT;
-static int g_hotkey_volume = 0; /* 0 = keyboard Cmd+1..4, 1 = volume keys +/-90 */
+static int g_hotkey_volume = 0; /* volume-key long-press rotation mode */
+static int g_hotkey_auto = 0;   /* auto-rotate mode (driven by the app sensor service) */
 /* While opening/switching to Recents, ignore transient "cover home focused" events so the
  * auto-home launcher cannot steal focus from the Recents panel. */
 static uint64_t g_recents_guard_until_ms = 0;
@@ -684,7 +685,7 @@ static void scan_keyboards(void) {
 }
 
 static void kbd_handle_event(const struct input_event *ev) {
-    if (g_hotkey_volume) return; /* keyboard rotation shortcuts disabled in volume mode */
+    if (g_hotkey_volume || g_hotkey_auto) return; /* keyboard shortcuts disabled outside keyboard mode */
     if (ev->type != EV_KEY) return;
     int code = ev->code;
     int val = ev->value;
@@ -785,29 +786,45 @@ static void set_volume_grab(int grab) {
     g_vol_grabbed = grab;
 }
 
+static const char *hotkey_mode_name(void) {
+    if (g_hotkey_auto) return "auto";
+    if (g_hotkey_volume) return "volume";
+    return "keyboard";
+}
+
 static void save_hotkey_mode(void) {
     FILE *fp = fopen(HOTKEYS_CONFIG, "w");
     if (fp) {
-        fprintf(fp, "%s\n", g_hotkey_volume ? "volume" : "keyboard");
+        fprintf(fp, "%s\n", hotkey_mode_name());
         fclose(fp);
     }
 }
 
-static void set_hotkey_mode(int volume) {
-    volume = volume ? 1 : 0;
-    g_hotkey_volume = volume;
+static void set_hotkey_mode(const char *mode) {
+    g_hotkey_volume = 0;
+    g_hotkey_auto = 0;
+    if (strcmp(mode, "volume") == 0) {
+        g_hotkey_volume = 1;
+    } else if (strcmp(mode, "auto") == 0) {
+        g_hotkey_auto = 1;
+    }
     g_vol_key_down = 0;
     g_vol_key_triggered = 0;
     g_vol_key_down_ms = 0;
-    set_volume_grab(volume);
+    set_volume_grab(g_hotkey_volume);
     save_hotkey_mode();
-    log_msg("rotation hotkeys -> %s", volume
-            ? "volume keys (hold Volume Up +90, hold Volume Down -90, 600ms)"
-            : "keyboard Cmd+1..4");
+    if (g_hotkey_volume) {
+        log_msg("rotation mode -> volume keys (hold Volume Up +90, hold Volume Down -90, 600ms)");
+    } else if (g_hotkey_auto) {
+        log_msg("rotation mode -> auto (app orientation sensor)");
+    } else {
+        log_msg("rotation mode -> keyboard Cmd+1..4");
+    }
 }
 
 static void load_hotkey_mode(void) {
     g_hotkey_volume = 0;
+    g_hotkey_auto = 0;
     FILE *fp = fopen(HOTKEYS_CONFIG, "r");
     if (fp) {
         char line[64] = {0};
@@ -819,13 +836,15 @@ static void load_hotkey_mode(void) {
             }
             if (strcmp(line, "volume") == 0) {
                 g_hotkey_volume = 1;
+            } else if (strcmp(line, "auto") == 0) {
+                g_hotkey_auto = 1;
             } else if (strcmp(line, "keyboard") != 0) {
-                log_msg("WARN: invalid rotation hotkeys config '%s'; using keyboard", line);
+                log_msg("WARN: invalid rotation mode config '%s'; using keyboard", line);
             }
         }
         fclose(fp);
     }
-    log_msg("rotation hotkeys: %s", g_hotkey_volume ? "volume" : "keyboard");
+    log_msg("rotation mode: %s", hotkey_mode_name());
 }
 
 static void vol_handle_event(const struct input_event *ev) {
@@ -961,7 +980,7 @@ static void handle_client(int cfd) {
                  "ok lid_closed=%d rotation=%d auto_home=%d launcher=%s rotation_hotkeys=%s "
                  "recents_trigger=%d kbd=%d\n",
                  g_lid_closed, g_rot, g_auto_home, g_launcher_component,
-                 g_hotkey_volume ? "volume" : "keyboard", g_recents_trigger, g_kbd_count);
+                 hotkey_mode_name(), g_recents_trigger, g_kbd_count);
     } else if (strcmp(buf, "auto_home on") == 0 || strcmp(buf, "auto_home off") == 0 ||
                strcmp(buf, "niagara on") == 0 || strcmp(buf, "niagara off") == 0) {
         int on = (strstr(buf, " on") != NULL);
@@ -1017,10 +1036,10 @@ static void handle_client(int cfd) {
         }
     } else if (strncmp(buf, "rotation_hotkeys ", 17) == 0 || strncmp(buf, "hotkeys ", 8) == 0) {
         const char *mode = (strncmp(buf, "rotation_hotkeys ", 17) == 0) ? (buf + 17) : (buf + 8);
-        if (strcmp(mode, "keyboard") == 0 || strcmp(mode, "volume") == 0) {
-            set_hotkey_mode(strcmp(mode, "volume") == 0);
-            snprintf(reply, sizeof(reply), "ok rotation_hotkeys=%s\n",
-                     g_hotkey_volume ? "volume" : "keyboard");
+        if (strcmp(mode, "keyboard") == 0 || strcmp(mode, "volume") == 0 ||
+            strcmp(mode, "auto") == 0) {
+            set_hotkey_mode(mode);
+            snprintf(reply, sizeof(reply), "ok rotation_hotkeys=%s\n", hotkey_mode_name());
         } else {
             snprintf(reply, sizeof(reply), "err invalid rotation_hotkeys\n");
         }

@@ -34,7 +34,7 @@
     .\coverhack.ps1 launcher            open the selected cover launcher on display 1
     .\coverhack.ps1 launcher-set pkg/act  select the cover launcher (persisted in launcher.conf)
     .\coverhack.ps1 auto-launcher on|off  auto-open the selected launcher on the unlocked cover home
-    .\coverhack.ps1 rotation-hotkeys keyboard|volume  choose rotation hotkeys (Cmd+1..4 or Vol Up/Down)
+    .\coverhack.ps1 rotation-hotkeys keyboard|volume|auto  rotation mode (hotkeys or app-driven auto-rotate)
     .\coverhack.ps1 launch pkg/act      launch any activity on the cover display
     .\coverhack.ps1 niagara on|off      auto-show Niagara whenever the unlocked cover home gets focus
                                         (default on: on unlock and after Home gestures); off = Samsung cover home
@@ -341,7 +341,7 @@ switch ($cmd) {
     Invoke-Adb shell "sh $remoteDir/ctl.sh auto_home $argLine"
   }
   "rotation-hotkeys" {
-    if ($argLine -notin @("keyboard", "volume")) { throw "Usage: .\coverhack.ps1 rotation-hotkeys keyboard|volume" }
+    if ($argLine -notin @("keyboard", "volume", "auto")) { throw "Usage: .\coverhack.ps1 rotation-hotkeys keyboard|volume|auto (auto is driven by the CoverHack app service)" }
     Invoke-Adb shell "sh $remoteDir/ctl.sh rotation_hotkeys $argLine"
   }
   "niagara" {

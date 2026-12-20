@@ -14,5 +14,12 @@ public class BootReceiver extends BroadcastReceiver {
                 // Ignore if the system disallows starting the foreground service here.
             }
         }
+        if (AutoRotateService.isEnabled(context)) {
+            try {
+                context.startForegroundService(new Intent(context, AutoRotateService.class));
+            } catch (Exception ignored) {
+                // Ignore if the system disallows starting the foreground service here.
+            }
+        }
     }
 }

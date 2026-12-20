@@ -11,7 +11,7 @@ The app bundles the `coverhackd` native daemon and drives it through
 the one-time Shizuku setup, the phone can deploy and control everything on its own.
 
 - Package: `com.ferreirapablo.coverhack`
-- Version: `2.1.1` (`versionCode 4`)
+- Version: `2.2.0` (`versionCode 5`)
 - Min Android: API 29 (tested on Android 14 / One UI 6.1.1)
 - `targetSdkVersion` 33 (required so `Settings.Secure.ENABLED_INPUT_METHODS` remains readable on
   Android 14+)
@@ -70,12 +70,14 @@ The native daemon runs as uid 2000 (`shell`). A normal app cannot read `/dev/inp
   - Start/Stop Guard and Sync Now;
   - automatically hides Gboard + Google voice typing while a Bluetooth/USB keyboard is connected and
     restores them when it disconnects.
-- **Rotation hotkeys**:
-  - **Keyboard · Cmd+1–4** (default) — Cmd/Meta + 1/2/3/4 = 0°/90°/180°/270°; volume keys stay stock.
-  - **Volume keys** — long-press Volume Up (~0.6 s) = +90°, long-press Volume Down (~0.6 s) = −90°;
+- **Rotation mode**:
+  - **Keyboard** (default) — Cmd/Meta + 1/2/3/4 = 0°/90°/180°/270°; volume keys stay stock.
+  - **Volume** — long-press Volume Up (~0.6 s) = +90°, long-press Volume Down (~0.6 s) = −90°;
     a short tap does nothing. The built-in volume-key input devices are grabbed while this mode is
     active (keyboard/typing devices are never grabbed).
-  - Mode is saved in `/data/local/tmp/coverhack/rotation_hotkeys.conf`.
+  - **Auto-rotate** — follows the device's physical orientation using a foreground orientation
+    service with a short debounce (~0.65 s); keyboard and volume hotkeys are off in this mode.
+  - Mode is saved in `/data/local/tmp/coverhack/rotation_hotkeys.conf` (`keyboard`, `volume`, or `auto`).
 - **Samsung Keyboard** — optional disable/enable buttons for physical-keyboard use.
 
 ### Log
@@ -160,6 +162,7 @@ automatically. No PC is required for normal use.
 ### Physical controls
 - **Keyboard mode:** Cmd/Meta + 1/2/3/4 → cover rotation 0°/90°/180°/270°.
 - **Volume mode:** long-press Volume Up (~0.6 s) → +90°, long-press Volume Down (~0.6 s) → −90°; a short tap is ignored.
+- **Auto-rotate mode:** rotate the phone to the desired orientation and hold it briefly; the cover display follows automatically.
 - **Cover touchscreen:** swipe up & hold (from the bottom gesture zone ~0.33 s) → Recents on display 1.
 
 ### On-device files (`/data/local/tmp/coverhack/`)
@@ -168,7 +171,7 @@ automatically. No PC is required for normal use.
 | `coverhackd` | static ARM64 daemon binary |
 | `start.sh`, `stop.sh`, `ctl.sh`, `coverhack.sh` | daemon lifecycle / control helpers |
 | `launcher.conf` | selected cover launcher component (`pkg/activity`) |
-| `rotation_hotkeys.conf` | `keyboard` or `volume` |
+| `rotation_hotkeys.conf` | `keyboard`, `volume`, or `auto` |
 | `app_density.txt` | chosen cover app density (if non-default) |
 | `multistar_list.txt`, `multistar_policy.txt` | generated MultiStar allow list and rendering policy |
 | `auto_home_off`, `recents_off`, `full_allow_list` | optional marker files |
@@ -177,7 +180,7 @@ automatically. No PC is required for normal use.
 ### Daemon control socket (`127.0.0.1:47111`)
 Line commands: `ping`, `status`, `recents`, `recents on|off`, `launcher`,
 `launcher get`, `launcher set <pkg/activity>`, `auto_home on|off` (alias `niagara on|off`),
-`rotation_hotkeys keyboard|volume`, `rotate [0-3]`, `rotate_cw`, `rotate_ccw`, `reset`,
+`rotation_hotkeys keyboard|volume|auto`, `rotate [0-3]`, `rotate_cw`, `rotate_ccw`, `reset`,
 `nav gesture`, `nav buttons`, `stop`.
 
 ---
@@ -271,8 +274,8 @@ Optional release-signing secrets (if unset the workflow falls back to a debug-si
 
 Create a release locally:
 ```powershell
-git tag v2.1.0
-git push origin v2.1.0
+git tag v2.2.0
+git push origin v2.2.0
 ```
 
 ---
@@ -336,8 +339,11 @@ README.md              this guide
 - **Keyboard Guard not toggling IMEs** — Keys → **Grant permissions via Shizuku**, then Start Guard.
 - **Cover launcher not showing** — make sure **Auto launcher** is on in Home, a launcher is chosen
   in Cover, and the daemon is running.
-- **Volume keys don't rotate** — select **Volume keys** in Keys (keyboard mode leaves volume stock);
-  in volume mode the built-in volume keys are grabbed by the daemon.
+- **Volume keys don't rotate** — select **Volume** in Keys (keyboard mode leaves volume stock);
+  in volume mode the built-in volume keys are grabbed by the daemon and require a ~0.6 s hold.
+- **Auto-rotate not updating** — select **Auto-rotate** in Keys, make sure CoverHack can post
+  notifications, and keep `coverhackd` running; orientation changes are debounced by ~0.65 s to avoid
+  flicker.
 - **Allow list broken / MultiStar crash** — Cover → **Curated** re-enables MultiStar with the safe
   curated list; avoid **Full mode** unless you need it.
 

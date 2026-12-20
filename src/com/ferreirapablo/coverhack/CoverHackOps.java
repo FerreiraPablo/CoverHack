@@ -604,25 +604,37 @@ final class CoverHackOps {
         if (Constants.HOTKEYS_VOLUME.equals(mode)) {
             return Constants.HOTKEYS_VOLUME;
         }
+        if (Constants.HOTKEYS_AUTO.equals(mode)) {
+            return Constants.HOTKEYS_AUTO;
+        }
         return Constants.HOTKEYS_KEYBOARD;
     }
 
+    private static String rotationModeMessage(String mode, boolean pendingStart) {
+        String suffix = pendingStart ? " (applies on next daemon start)" : "";
+        if (Constants.HOTKEYS_VOLUME.equals(mode)) {
+            return "Rotation mode: volume keys (hold Up +90°, hold Down −90°)" + suffix;
+        }
+        if (Constants.HOTKEYS_AUTO.equals(mode)) {
+            return "Rotation mode: auto-rotate from device orientation" + suffix;
+        }
+        return "Rotation mode: keyboard Cmd+1–4" + suffix;
+    }
+
     static String setRotationHotkeys(String mode) throws Exception {
-        if (!Constants.HOTKEYS_KEYBOARD.equals(mode) && !Constants.HOTKEYS_VOLUME.equals(mode)) {
-            throw new IllegalArgumentException("Rotation hotkeys must be 'keyboard' or 'volume'.");
+        if (!Constants.HOTKEYS_KEYBOARD.equals(mode)
+                && !Constants.HOTKEYS_VOLUME.equals(mode)
+                && !Constants.HOTKEYS_AUTO.equals(mode)) {
+            throw new IllegalArgumentException("Rotation mode must be 'keyboard', 'volume' or 'auto'.");
         }
         if (DaemonClient.ping()) {
             String reply = DaemonClient.send("rotation_hotkeys " + mode, 900);
             if (reply != null && reply.startsWith("ok")) {
-                return Constants.HOTKEYS_VOLUME.equals(mode)
-                        ? "Rotation hotkeys: volume keys (hold Up +90°, hold Down −90°)"
-                        : "Rotation hotkeys: keyboard Cmd+1–4";
+                return rotationModeMessage(mode, false);
             }
         }
         ShizukuClient.writeTextFile(Constants.HOTKEYS_CONFIG, mode + "\n");
-        return Constants.HOTKEYS_VOLUME.equals(mode)
-                ? "Rotation hotkeys: volume keys (applies on next daemon start)"
-                : "Rotation hotkeys: keyboard Cmd+1–4 (applies on next daemon start)";
+        return rotationModeMessage(mode, true);
     }
 
     static String setRecentsTrigger(Context context, boolean on) throws Exception {
