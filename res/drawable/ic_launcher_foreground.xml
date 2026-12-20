@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Stylised folded cover-screen device -->
+    <path
+        android:fillColor="#7C5CFF"
+        android:pathData="M34,28h18a6,6 0,0 1,6 6v40a6,6 0,0 1,-6 6H34a6,6 0,0 1,-6 -6V34a6,6 0,0 1,6 -6z"/>
+    <path
+        android:fillColor="#4CC9F0"
+        android:pathData="M56,28h18a6,6 0,0 1,6 6v40a6,6 0,0 1,-6 6H56a6,6 0,0 1,-6 -6V34a6,6 0,0 1,6 -6z"/>
+    <path
+        android:fillColor="#0B0F14"
+        android:pathData="M56,34h18v40H56z"/>
+    <path
+        android:fillColor="#3DDC97"
+        android:pathData="M65,46m-7,0a7,7 0,1 1,14 0a7,7 0,1 1,-14 0"/>
+    <path
+        android:fillColor="#F2F6FA"
+        android:pathData="M40,42h4v4h-4zM40,50h4v4h-4zM40,58h4v4h-4z"/>
+</vector>

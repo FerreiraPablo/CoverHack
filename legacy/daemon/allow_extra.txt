@@ -1,0 +1,120 @@
+# Extra packages allowed on the cover screen besides every launchable app (query-activities MAIN/LAUNCHER).
+# Curated so the MultiStar allow list stays below the RemoteViews widget bitmap limit: 288 icons max
+# (16,588,800 bytes / 57,600 bytes per 120x120 icon). With 72 launchable + ~108 extras = 180 entries (~10.4 MB).
+# Add more with: .\coverhack.ps1 allow-add <pkg> [pkg ...]   (keep the total <= 280 for a safety margin).
+# Remove with:  .\coverhack.ps1 allow-remove <pkg>
+com.android.bluetooth
+com.android.intentresolver
+com.android.settings.intelligence
+com.android.storagemanager
+# com.android.systemui MUST stay allow-listed: the Home gesture on display 1 launches SystemUI's
+# SubHomeActivity (cover home) and is blocked with "Open phone to continue" if systemui is not
+# enabled. It MUST also have a "-1,1" entry in multistar_cover_widget_policy_list, otherwise
+# CoverLauncherTaskUtils renders SystemUI's cover home / CoverBouncer in the 0.5833x compat
+# sandbox (1282x1234 @480dpi) and breaks pattern unlock. coverhackd re-applies the policy list
+# after MultiStar's plugin onCreate overwrites it with its hardcoded 8 entries (guard).
+com.android.systemui
+com.android.systemui.accessibility.accessibilitymenu
+com.android.wallpaper.livepicker
+com.android.wallpapercropper
+com.ferreirapablo.coverhack
+com.google.android.apps.accessibility.voiceaccess
+com.google.android.apps.aiwallpapers
+com.google.android.apps.turbo
+com.google.android.gms
+com.google.android.healthconnect.controller
+com.google.android.packageinstaller
+com.google.android.permissioncontroller
+com.google.android.photopicker
+com.google.android.safetycore
+com.google.android.tts
+com.google.android.webview
+com.opencode.imeguard
+com.osp.app.signin
+com.samsung.SMT
+com.samsung.accessibility
+com.samsung.android.accessibility.talkback
+com.samsung.android.aircommandmanager
+com.samsung.android.app.aodservice
+com.samsung.android.app.camera.sticker.facearavatar.preload
+com.samsung.android.app.dofviewer
+com.samsung.android.app.dressroom
+com.samsung.android.app.earphonetypec
+com.samsung.android.app.esimkeystring
+com.samsung.android.app.homestar
+com.samsung.android.app.interpreter
+com.samsung.android.app.omcagent
+com.samsung.android.app.parentalcare
+com.samsung.android.app.reminder
+com.samsung.android.app.routines
+com.samsung.android.app.sharelive
+com.samsung.android.app.smartcapture
+com.samsung.android.app.soundpicker
+com.samsung.android.app.taskedge
+com.samsung.android.app.telephonyui
+com.samsung.android.app.telephonyui.esimclient
+com.samsung.android.app.updatecenter
+com.samsung.android.appseparation
+com.samsung.android.ardrawing
+com.samsung.android.aremoji
+com.samsung.android.aremojieditor
+com.samsung.android.arzone
+com.samsung.android.audiomirroring
+com.samsung.android.authfw
+com.samsung.android.biometrics.app.setting
+com.samsung.android.bixby.wakeup
+com.samsung.android.bluelightfilter
+com.samsung.android.callassistant
+com.samsung.android.dkey
+com.samsung.android.dynamiclock
+com.samsung.android.easysetup
+com.samsung.android.emergency
+com.samsung.android.forest
+com.samsung.android.game.gametools
+com.samsung.android.game.gos
+com.samsung.android.incallui
+com.samsung.android.inputshare
+com.samsung.android.intellivoiceservice
+com.samsung.android.lool
+com.samsung.android.mdx
+com.samsung.android.mdx.quickboard
+com.samsung.android.mobileservice
+com.samsung.android.mtp
+com.samsung.android.privacydashboard
+com.samsung.android.providers.contacts
+com.samsung.android.qstuner
+com.samsung.android.samsungpass
+com.samsung.android.samsungpassautofill
+com.samsung.android.scloud
+com.samsung.android.secsoundpicker
+com.samsung.android.setting.multisound
+com.samsung.android.settingshelper
+com.samsung.android.smartcallprovider
+com.samsung.android.smartsuggestions
+com.samsung.android.spayfw
+com.samsung.android.stickercenter
+com.samsung.android.themestore
+com.samsung.android.video
+com.samsung.android.visionintelligence
+com.samsung.android.vtcamerasettings
+com.samsung.android.wallpaper.live
+com.samsung.android.widget.pictureframe
+com.samsung.app.newtrim
+com.samsung.knox.securefolder
+com.samsung.safetyinformation
+com.sec.android.app.billing
+com.sec.android.app.launcher
+com.sec.android.app.magnifier
+com.sec.android.app.personalization
+com.sec.android.app.quicktool
+com.sec.android.app.safetyassurance
+com.sec.android.app.soundalive
+com.sec.android.daemonapp
+com.sec.android.easyMover.Agent
+com.sec.android.emergencylauncher
+com.sec.android.mimage.avatarstickers
+com.sec.android.mimage.photoretouching
+com.sec.android.soagent
+com.sec.android.widgetapp.easymodecontactswidget
+com.sec.hearingadjust
+com.sec.hiddenmenu
